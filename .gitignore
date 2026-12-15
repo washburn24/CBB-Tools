@@ -181,3 +181,4 @@ local/gui_settings.json
 # Current-season data refreshes several times a day; past seasons are stable and kept in git
 local/KenPom/kpratings2027.html
 local/Torvik/2027_super_sked.csv
+local/Torvik/2027_team_results.csv
