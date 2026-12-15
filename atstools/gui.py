@@ -175,6 +175,7 @@ class CollegeBasketballApp(tk.Tk):
         self.output.tag_config("info", foreground="#1f6fb2")
         for key, step in (("<Up>", -3), ("<Down>", 3), ("<k>", -3), ("<j>", 3)):  # Arrows and Vim-like keys
             self.bind(key, lambda e, step=step: self._scroll(e, step))
+        self._setup_copy()
 
         self.status = tk.StringVar(value=" Ready")
         ttk.Label(self, textvariable=self.status, relief="sunken", anchor="w",
@@ -189,6 +190,63 @@ class CollegeBasketballApp(tk.Tk):
             return None  # Let j and k be typed into text fields
         self.output.yview_scroll(step, "units")
         return "break"
+
+    # ---- copy and paste ----
+    def _setup_copy(self):
+        """Right-click menus: Copy / Copy All / Select All on the output, Cut / Copy / Paste on text fields.
+
+        The output stays read-only (state "disabled"), which blocks typing but not selecting, so copying
+        goes straight to the clipboard instead of through the widget's own (disabled) bindings.
+        """
+        self._output_menu = tk.Menu(self, tearoff=0)
+        self._output_menu.add_command(label="Copy", command=self.copy_selection)
+        self._output_menu.add_command(label="Copy All", command=self.copy_all)
+        self._output_menu.add_separator()
+        self._output_menu.add_command(label="Select All", command=self.select_all)
+        self._bind_right_click(self.output, self._output_menu)
+        self._entry_menu = tk.Menu(self, tearoff=0)
+        for label in ("Cut", "Copy", "Paste"):
+            self._entry_menu.add_command(label=label,
+                                         command=lambda v=f"<<{label}>>": self._menu_widget.event_generate(v))
+        # Clicking the output gives it keyboard focus, so Cmd/Ctrl+C and Cmd/Ctrl+A work there too
+        self.output.bind("<Button-1>", lambda e: self.output.focus_set(), add="+")
+        for modifier in ("Control", "Command"):
+            self.output.bind(f"<{modifier}-c>", lambda e: self.copy_selection() or "break")
+            self.output.bind(f"<{modifier}-a>", lambda e: self.select_all() or "break")
+
+    def _bind_right_click(self, widget, menu):
+        # Right button is Button-3, except on macOS with Tk 8.6 or older (Button-2). Control-click is a Mac right click.
+        buttons = ("<Button-2>", "<Button-3>", "<Control-Button-1>") \
+            if self.tk.call("tk", "windowingsystem") == "aqua" else ("<Button-3>",)
+        for button in buttons:
+            widget.bind(button, lambda e: self._show_menu(e, menu))
+
+    def _show_menu(self, event, menu):
+        self._menu_widget = event.widget
+        if menu is self._output_menu:
+            has_selection = bool(self.output.tag_ranges("sel"))
+            menu.entryconfigure("Copy", state="normal" if has_selection else "disabled")
+        else:
+            event.widget.focus_set()
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
+        return "break"
+
+    def copy_selection(self):
+        if self.output.tag_ranges("sel"):
+            self._to_clipboard(self.output.get("sel.first", "sel.last"))
+
+    def copy_all(self):
+        self._to_clipboard(self.output.get("1.0", "end-1c"))
+
+    def select_all(self):
+        self.output.tag_add("sel", "1.0", "end-1c")
+
+    def _to_clipboard(self, text):
+        self.clipboard_clear()
+        self.clipboard_append(text)
 
     # ---- window persistence ----
     def _load_settings(self) -> dict:
@@ -264,7 +322,9 @@ class CollegeBasketballApp(tk.Tk):
             else:
                 var = tk.StringVar(value=repr(p.default) if has_default and ann in LITERAL_TYPES
                                    else (str(p.default) if has_default else ""))
-                ttk.Entry(self.args_frame, textvariable=var).grid(row=row, column=1, sticky="ew", pady=2)
+                entry = ttk.Entry(self.args_frame, textvariable=var)
+                entry.grid(row=row, column=1, sticky="ew", pady=2)
+                self._bind_right_click(entry, self._entry_menu)
             ttk.Label(self.args_frame, text=type_name, foreground="gray").grid(row=row, column=2, sticky="w",
                                                                                padx=(8, 0))
             self.arg_widgets[p.name] = (p, var)
