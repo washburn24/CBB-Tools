@@ -29,10 +29,6 @@ TORVIK_HCA = 0.011
 # Generic KenPom home court for teams missing from the per-team table (former D1 teams), keeps backtests from
 # breaking. 3.3 is the best flat fit to actual home margins over 2022-2026.
 DEFAULT_HCA = 3.3
-# Past seasons with no stored KenPom home court table borrow the oldest one, shifted so its average is this
-# (keeps each team's difference from average). Beat both the unshifted table and a flat 3.3 in 17 of
-# 19 seasons, 2008-2026.
-BORROWED_HCA_MEAN = 3.3
 MIN_SPREAD = 0.0
 MAX_SPREAD = 90.0   # Spreads outside this range are treated as bad data
 

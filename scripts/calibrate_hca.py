@@ -1,4 +1,4 @@
-"""Re-check the three home court settings in atstools/config.py against the data now stored.
+"""Re-check the home court settings in atstools/config.py against the data now stored.
 
 Not part of the package. Run from the project folder (uses cached data, downloading only what's stale):
     python scripts/calibrate_hca.py
@@ -6,8 +6,8 @@ Not part of the package. Run from the project folder (uses cached data, download
 
 1. TORVIK_HCA: our Torvik formula vs Torvik's own published lines for this season's unplayed games.
 2. DEFAULT_HCA: the best single flat KenPom home court vs actual final margins, by season.
-3. BORROWED_HCA_MEAN: for past seasons that borrow the oldest stored KenPom home court table, the raw
-   table vs a flat number vs the table shifted to an average.
+3. Past seasons with no stored KenPom home court table borrow the oldest one: is that still better
+   than a flat DEFAULT_HCA for every team? (Information only; there is no setting for it.)
 
 KenPom ratings are end-of-season (or current), so the games being tested are already in the ratings.
 That flattens every version a little; compare versions with each other, not against zero. Changing a
@@ -110,34 +110,29 @@ def check_flat(games):
 def check_borrowed(games):
     stored = hca.stored_seasons()
     table = hca.read(hca.path_for(stored[0]))
-    raw_mean = st.mean(table.values())
     borrowing = [s for s in games if s < stored[0]]
-    print("\n=== 3. BORROWED_HCA_MEAN (now %.1f): seasons before %d borrow the %d table (raw average %.2f)"
-          % (config.BORROWED_HCA_MEAN, stored[0], stored[0], raw_mean))
+    print("\n=== 3. Seasons before %d borrow the %d KenPom home court table (average %.2f)"
+          % (stored[0], stored[0], st.mean(table.values())))
     if not borrowing:
         print("No seasons borrow the table. Skipping.")
-        return None
+        return
 
     def mae(rows, value):
         return st.mean(abs(a - (p + value(h))) for h, p, a in rows)
 
-    def shift_to(target):
-        return lambda h: table.get(h, raw_mean) - raw_mean + target
+    def borrowed(h):
+        return table.get(h, config.DEFAULT_HCA)
 
-    rows = [x for s in borrowing for x in games[s]]
-    best = min((mae(rows, shift_to(t / 10)), t / 10) for t in range(25, 46))[1]   # Shift targets 2.5 to 4.5
-    targets = sorted({config.BORROWED_HCA_MEAN, best})
-    print("  season   raw table   flat %.1f   " % config.DEFAULT_HCA + "   ".join("shift to %.1f" % t for t in targets))
+    def flat(h):
+        return config.DEFAULT_HCA
+
+    print("  season   borrowed table   flat %.1f   better" % config.DEFAULT_HCA)
     for season in borrowing:
-        cells = [mae(games[season], lambda h: table.get(h, config.DEFAULT_HCA)),
-                 mae(games[season], lambda h: config.DEFAULT_HCA)]
-        cells += [mae(games[season], shift_to(t)) for t in targets]
-        print("  %d     " % season + "      ".join("%.3f" % c for c in cells))
-    print("  all      " + "      ".join("%.3f" % c for c in [
-        mae(rows, lambda h: table.get(h, config.DEFAULT_HCA)), mae(rows, lambda h: config.DEFAULT_HCA)]
-        + [mae(rows, shift_to(t)) for t in targets]))
-    print("Best shift target over %d-%d (by average miss): %.1f" % (borrowing[0], borrowing[-1], best))
-    return best
+        a, b = mae(games[season], borrowed), mae(games[season], flat)
+        print("  %d       %.3f        %.3f     %s" % (season, a, b, "table" if a <= b else "flat"))
+    rows = [x for s in borrowing for x in games[s]]
+    a, b = mae(rows, borrowed), mae(rows, flat)
+    print("  all        %.3f        %.3f     %s" % (a, b, "table" if a <= b else "flat"))
 
 
 def main():
@@ -148,14 +143,13 @@ def main():
     torvik_best = check_torvik(config.CURRENT_SEASON)
     games = kenpom_games(range(max(args.first_season, config.FIRST_TORVIK_SEASON), config.CURRENT_SEASON + 1))
     flat_best = check_flat(games)
-    borrowed_best = check_borrowed(games)
+    check_borrowed(games)
 
     print("\n=== Summary (current -> suggested)")
     for name, now, best, fmt in (("TORVIK_HCA", config.TORVIK_HCA, torvik_best, "%.3f"),
-                                 ("DEFAULT_HCA", config.DEFAULT_HCA, flat_best, "%.1f"),
-                                 ("BORROWED_HCA_MEAN", config.BORROWED_HCA_MEAN, borrowed_best, "%.1f")):
+                                 ("DEFAULT_HCA", config.DEFAULT_HCA, flat_best, "%.1f")):
         suggestion = "n/a" if best is None else fmt % best
-        print("  %-18s %s -> %s%s" % (name, fmt % now, suggestion,
+        print("  %-12s %s -> %s%s" % (name, fmt % now, suggestion,
                                       "" if best is None or abs(best - now) < 1e-9 else "   (differs)"))
 
 
