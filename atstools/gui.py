@@ -71,7 +71,7 @@ def backtest_free(Seasons: str = "%d-%s" % (config.CURRENT_SEASON - 1, CURRENT),
     commands.backtest(Seasons, Min_Spread, Max_Spread, Show_Disagreements)
 
 
-@register("Specific Matchup", "KenPom spread for a game between any two teams", choices={"Season": SEASONS})
+@register("Specific Matchup", "KenPom and Torvik spreads for a game between any two teams", choices={"Season": SEASONS})
 def specific_matchup(Home: str = "Kansas", Away: str = "Kansas St.", Neutral_Site: bool = False,
                      Season: str = CURRENT):
     commands.matchup(Away, Home, Neutral_Site, Season)

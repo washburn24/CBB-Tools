@@ -4,10 +4,10 @@ from __future__ import annotations
 from datetime import date
 from typing import Callable, Optional
 
-from . import config
+from . import config, names
 from .models import (BacktestResult, Game, MatchupResult, ScanReport, ScanResult, VegasRecord,
                      kenpom_for_torvik_fav, kenpom_spread, season_for_date, spread_bounds,
-                     vegas_for_torvik_fav)
+                     torvik_spread, vegas_for_torvik_fav)
 from .sources import hca, kenpom, teamrankings, torvik, vegas
 
 
@@ -71,15 +71,25 @@ def backtest(seasons: range, min_spread=None, max_spread=None,
 
 
 def matchup(away: str, home: str, neutral: bool = False, season: int = None) -> MatchupResult:
-    """KenPom spread for one game between any two teams."""
+    """KenPom and Torvik spreads for one game between any two teams (KenPom naming)."""
     season = config.CURRENT_SEASON if season is None else int(season)
     ratings, home_court = kenpom.ratings(season), hca.home_court(season)
+    t_ratings = torvik.ratings(season) if season >= config.FIRST_TORVIK_SEASON else {}
+    typed = (away, home)
+    away, home = (names.resolve_team(team, set(ratings) | set(t_ratings)) or team for team in typed)
     try:
         spread = kenpom_spread(home, away, ratings, home_court, neutral)
     except KeyError:
         spread = None
+    t_spread = None
+    if t_ratings:
+        try:
+            t_spread = torvik_spread(home, away, t_ratings, neutral)
+        except KeyError:
+            pass
     return MatchupResult(away=away, home=home, neutral=neutral, season=season, spread=spread,
-                         ratings=ratings, hca=home_court)
+                         ratings=ratings, hca=home_court, torvik_spread=t_spread, torvik_ratings=t_ratings,
+                         typed=typed)
 
 
 def vegas_spread_history(seasons: range, min_spread=None, max_spread=None, sport: str = "ncb") -> VegasRecord:

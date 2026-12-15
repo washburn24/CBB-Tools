@@ -102,9 +102,12 @@ class MatchupResult:
     home: str
     neutral: bool
     season: int
-    spread: Optional[float]          # From the home team's perspective; None if a team wasn't found
+    spread: Optional[float]          # KenPom, from the home team's perspective; None if a team wasn't found
     ratings: dict[str, TeamRating]
     hca: dict[str, float]
+    torvik_spread: Optional[float] = None   # Torvik, same convention; None if a team wasn't found
+    torvik_ratings: dict[str, TeamRating] = field(default_factory=dict)
+    typed: tuple[str, str] = ("", "")       # Away and home names as entered, before matching to KenPom names
 
 
 @dataclass
@@ -181,6 +184,24 @@ def kenpom_spread(home: str, away: str, ratings: dict[str, TeamRating], hca: dic
     if not neutral:
         spread -= hca.get(home, config.DEFAULT_HCA)
     return spread
+
+
+def torvik_spread(home: str, away: str, ratings: dict[str, TeamRating], neutral: bool = False,
+                  hca: float = config.TORVIK_HCA) -> float:
+    """Torvik-style spread from the home team's perspective (negative = home favored). KeyError for unknown teams.
+
+    Each team scores (its adjO x opponent's adjD / league avg efficiency) per 100 possessions, over
+    (adjT x opponent's adjT / league avg tempo) possessions. Off a neutral floor, the home team's
+    efficiencies improve by hca (offense up, defense allowed down) and the road team's worsen by it.
+    """
+    h, a = ratings[home], ratings[away]
+    avg_eff = sum(r.off for r in ratings.values()) / len(ratings)
+    avg_tempo = sum(r.tempo for r in ratings.values()) / len(ratings)
+    boost = 0.0 if neutral else hca
+    possessions = h.tempo * a.tempo / avg_tempo
+    home_points = h.off * (1 + boost) * a.def_ * (1 + boost) / avg_eff * possessions / 100
+    away_points = a.off * (1 - boost) * h.def_ * (1 - boost) / avg_eff * possessions / 100
+    return away_points - home_points
 
 
 def kenpom_for_torvik_fav(game: Game, ratings, hca) -> Optional[float]:

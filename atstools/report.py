@@ -89,9 +89,9 @@ def print_scan(report: ScanReport, verbose: bool = True) -> None:
 def _print_team_detail(away, home, ratings, hca, neutral) -> None:
     for team in (away, home):
         if team in ratings:
-            print("%s adjNet: %s" % (team, ratings[team].net))
+            print("%s KenPom adjNet: %s" % (team, ratings[team].net))
     if away in ratings and home in ratings:
-        print("Home court advantage:", "N/A" if neutral else hca.get(home, config.DEFAULT_HCA))
+        print("KenPom home court advantage:", "N/A" if neutral else hca.get(home, config.DEFAULT_HCA))
 
 
 # ---------------------------------------------------------------- Backtest
@@ -130,15 +130,29 @@ def _print_record(name: str, record: Record, total: int) -> None:
 # ---------------------------------------------------------------- Matchup
 def print_matchup(result: MatchupResult) -> None:
     print("")
+    for typed, team in zip(result.typed, (result.away, result.home)):
+        if typed and typed != team and (team in result.ratings or team in result.torvik_ratings):
+            print("Using \"%s\" for \"%s\"" % (team, typed))
     _print_team_detail(result.away, result.home, result.ratings, result.hca, result.neutral)
-    if result.spread is None:
-        print(MISSING_TEAM_MSG)
+    for team in (result.away, result.home):
+        if team in result.torvik_ratings:
+            print("%s Torvik adjEM: %.1f" % (team, result.torvik_ratings[team].net))
+    if result.spread is None and result.torvik_spread is None:
+        missing = [t for t in (result.away, result.home) if t not in result.ratings and t not in result.torvik_ratings]
+        print(MISSING_TEAM_MSG + (" (not found: %s)" % ", ".join(missing) if missing else ""))
         return
     if result.season != config.CURRENT_SEASON:
         print("Season: %d-%d" % (result.season - 1, result.season))
-    favorite = result.home if result.spread < 0 else result.away
-    print("%s %s %s, KenPom: %s -%.1f"
-          % (result.away, "vs." if result.neutral else "at", result.home, favorite, abs(result.spread)))
+    print("%s %s %s, KenPom: %s, Torvik: %s"
+          % (result.away, "vs." if result.neutral else "at", result.home,
+             _home_spread_text(result, result.spread), _home_spread_text(result, result.torvik_spread)))
+
+
+def _home_spread_text(result: MatchupResult, spread) -> str:
+    """'Kansas -4.2' from a home-perspective spread, or 'N/A' when a team wasn't found in that source."""
+    if spread is None:
+        return "N/A"
+    return "%s -%.1f" % (result.home if spread < 0 else result.away, abs(spread))
 
 
 # ---------------------------------------------------------------- Vegas history

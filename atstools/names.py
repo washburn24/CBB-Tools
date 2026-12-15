@@ -4,6 +4,9 @@ To fix a mismatch, add a row to one of the tables below. Nothing else needs to c
 """
 from __future__ import annotations
 
+import re
+from typing import Iterable, Optional
+
 # ---------------------------------------------------------------- Torvik and older KenPom -> current KenPom
 # Exact names only. Every name in the cached Torvik and KenPom files from 2002 on was checked against
 # the old substring rules, and these are all the names that need translating. If a team is renamed,
@@ -120,3 +123,36 @@ def vegas_to_kenpom(name: str) -> str:
         if all(fragment in name for fragment in fragments):
             return kenpom_name
     return name
+
+
+# ---------------------------------------------------------------- Typed names (matchup input) -> KenPom
+def _loose_key(name: str) -> str:
+    """'Kansas State' and 'kansas st.' -> 'kansas st'; 'Saint Mary's' and 'St Marys' -> 'st marys'."""
+    key = re.sub(r"[.'\u2019]", "", name.lower())
+    key = re.sub(r"\b(state|saint)\b", "st", key)
+    return " ".join(key.split())
+
+
+def resolve_team(name: str, known: Iterable[str]) -> Optional[str]:
+    """A team name as a person typed it -> the matching name in known (KenPom naming), or None.
+
+    Tries, in order: exact, ignoring case, the Torvik/old-name table, then loosely (case, periods,
+    apostrophes, and State/Saint vs St.), then the Vegas rules (e.g. "Miami Florida"). A loose match
+    that fits more than one team is treated as no match rather than a guess.
+    """
+    known = set(known)
+    name = " ".join(name.replace("\\", "").split())
+    if name in known:
+        return name
+    by_lower = {team.lower(): team for team in known}
+    for candidate in (name, to_kenpom(name)):
+        if candidate.lower() in by_lower:
+            return by_lower[candidate.lower()]
+    loose = {}
+    for team in known:
+        loose.setdefault(_loose_key(team), []).append(team)
+    matches = loose.get(_loose_key(name), [])
+    if len(matches) == 1:
+        return matches[0]
+    vegas = vegas_to_kenpom(name)
+    return vegas if vegas in known else None

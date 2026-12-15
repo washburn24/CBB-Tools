@@ -36,6 +36,41 @@ def test_torvik_date():
     assert torvik.torvik_date(date(2008, 1, 9)) == "1/9/08"
 
 
+TORVIK_TEAM_ROWS = [
+    "rank,team,conf,record,adjoe,oe Rank,adjde,de Rank,barthag,rank,adjt",
+    "1,Michigan,B10,37-3,129.5,4,91.5,1,0.98,1,71.1",
+    "300,UMKC,Sum,10-20,100.0,290,110.25,301,0.2,300,66.0",
+    "301,Short Row,Ind",
+]
+
+
+def test_torvik_parse_ratings():
+    ratings = torvik.parse_ratings(csv.reader(TORVIK_TEAM_ROWS))
+    assert set(ratings) == {"Michigan", "Kansas City"}   # Short row skipped, UMKC translated
+    michigan = ratings["Michigan"]
+    assert (michigan.off, michigan.def_, michigan.tempo) == (129.5, 91.5, 71.1)
+    assert michigan.net == pytest.approx(38.0)
+    assert ratings["Kansas City"].net == pytest.approx(-10.25)
+
+
+def test_torvik_parse_ratings_old_header():
+    # Pre-2024 files quote "Fun Rk, adjt" as one header cell while the rows have both columns
+    rows = ['rank,team,conf,record,adjoe,oe Rank,adjde,de Rank,"Fun Rk, adjt"',
+            "1,Kansas,B12,30-5,118.0,5,90.0,3,12,68.5"]
+    kansas = torvik.parse_ratings(csv.reader(rows))["Kansas"]
+    assert (kansas.off, kansas.def_, kansas.tempo) == (118.0, 90.0, 68.5)
+
+
+def test_torvik_parse_ratings_rejects_unknown_layout():
+    with pytest.raises(ValueError):
+        torvik.parse_ratings(csv.reader(["rank,team,conf", "1,Michigan,B10"]))
+
+
+def test_torvik_ratings_rejects_early_seasons():
+    with pytest.raises(ValueError):
+        torvik.ratings_path(config.FIRST_TORVIK_SEASON - 1)
+
+
 KENPOM_HTML = """<table id="ratings-table"><thead><tr><th class="hard_left">Rk</th></tr></thead><tbody>
 <tr><td class="hard_left">1</td><td class="next_left"><a href="team.php?team=Michigan">Michigan</a>
  <span class="seed">1</span></td><td class='conf'><a href="conf.php?c=B10">B10</a></td><td class="wl">37-3</td>

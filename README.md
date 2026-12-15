@@ -25,7 +25,7 @@ This installs two commands, `atscbb` (command line) and `atscbb-gui`. `python at
 | `atscbb --team Kansas` | One team's games this season |
 | `atscbb 2026` | Backtest both models for a season, plus Vegas favorites' ATS record |
 | `atscbb 2008-2026 --min-spread 3 --max-spread 7` | Backtest a range within a spread window (`-v` lists every disagreement) |
-| `atscbb --game "Kansas St." Kansas [-n] [--year 2015]` | KenPom spread for one matchup (`-n` neutral site) |
+| `atscbb --game "Kansas St." Kansas [-n] [--year 2015]` | KenPom and Torvik spreads for one matchup (`-n` neutral site) |
 | `atscbb --vegas "since 2015"` | Vegas favorites' ATS record by spread window |
 | `atscbb --vegas 2026 --team "Kansas St."` | One team's ATS record |
 | `atscbb --selftest 2008` | Team names from a past season that no longer match |

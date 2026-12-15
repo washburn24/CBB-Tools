@@ -4,7 +4,7 @@ import pytest
 
 from atstools import config
 from atstools.models import (Game, Record, TeamRating, VegasGame, ats_result, kenpom_for_torvik_fav, kenpom_spread,
-                             parse_seasons, season_for_date, spread_bounds, vegas_for_torvik_fav)
+                             parse_seasons, season_for_date, spread_bounds, torvik_spread, vegas_for_torvik_fav)
 
 
 def test_season_for():
@@ -68,6 +68,20 @@ def test_kenpom_spread():
     assert kenpom_spread("Home U", "Road St.", RATINGS, {"Home U": 3.0}, neutral=True) == pytest.approx(-7.0)
     with pytest.raises(KeyError):
         kenpom_spread("Nowhere", "Road St.", RATINGS, {})
+
+
+def test_torvik_spread():
+    # League avg efficiency 105, avg tempo 70 -> 70 possessions; neutral: 110*100/105*0.7 vs 100*100/105*0.7
+    home, road = 110 * 100 / 105 * 0.7, 100 * 100 / 105 * 0.7
+    assert torvik_spread("Home U", "Road St.", RATINGS, neutral=True) == pytest.approx(road - home)   # about -6.7
+    # Home court: home offense and road defense x(1 + hca) for home points; road offense and home defense x(1 - hca)
+    hca = config.TORVIK_HCA
+    expected = road * (1 - hca) ** 2 - home * (1 + hca) ** 2
+    assert torvik_spread("Home U", "Road St.", RATINGS) == pytest.approx(expected)
+    assert torvik_spread("Home U", "Road St.", RATINGS, hca=0.0) == pytest.approx(road - home)
+    assert torvik_spread("Road St.", "Home U", RATINGS, neutral=True) == pytest.approx(home - road)
+    with pytest.raises(KeyError):
+        torvik_spread("Nowhere", "Road St.", RATINGS)
 
 
 def _game(fav="Home U"):

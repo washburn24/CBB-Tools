@@ -17,7 +17,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("target", nargs="?", default="today",
                         help="'today' (default), a date like 2/3/24 to scan, or a season/range like 2026, "
                              "2008-2026 or 'since 2015' to backtest")
-    parser.add_argument("--game", nargs=2, metavar=("AWAY", "HOME"), help="KenPom spread for one matchup")
+    parser.add_argument("--game", nargs=2, metavar=("AWAY", "HOME"),
+                        help="KenPom and Torvik spreads for one matchup")
     parser.add_argument("-n", "--neutral", action="store_true", help="with --game: neutral site")
     parser.add_argument("--year", type=int, default=config.CURRENT_SEASON,
                         help="with --game: season (default %(default)s)")

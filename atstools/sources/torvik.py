@@ -1,4 +1,5 @@
-"""Bart Torvik's season schedule ("super_sked" CSV): every game with Torvik's line and the result."""
+"""Bart Torvik's data: the season schedule ("super_sked" CSV, every game with Torvik's line and the result)
+and the team ratings ("team_results" CSV, adjusted efficiencies and tempo for every team)."""
 from __future__ import annotations
 
 import csv
@@ -7,7 +8,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from .. import cache, config, names
-from ..models import Game
+from ..models import Game, TeamRating
 
 # Columns of the super_sked CSV that we use (read with a real CSV parser, so quoted commas are safe)
 DATE, CONFERENCES, MATCHUP, LINE, AWAY, HOME, RESULT = 1, 2, 3, 4, 8, 14, 24
@@ -58,9 +59,36 @@ def games(season: int, on_date: Optional[str] = None, team: Optional[str] = None
     return all_games
 
 
+def ratings_path(season: int) -> Path:
+    if season < config.FIRST_TORVIK_SEASON:
+        raise ValueError("Error! Torvik data unsupported before %s" % config.FIRST_TORVIK_SEASON)
+    path = config.TORVIK_DIR / f"{season}_team_results.csv"
+    return cache.refresh(path, config.TORVIK_TEAMS_URL.format(season=season), config.max_age_for(season),
+                         "Torvik ratings", looks_valid=lambda text: text.startswith("rank,team") and "adjoe" in text)
+
+
+def parse_ratings(rows: Iterable[list[str]]) -> dict[str, TeamRating]:
+    """Team name (KenPom naming) -> TeamRating from the team_results CSV, located by its header row."""
+    rows = iter(rows)
+    # Older seasons' headers quote the last two names together ("Fun Rk, adjt"); split them back apart
+    header = [name.strip() for cell in next(rows, []) for name in cell.split(",")]
+    try:
+        team, off, def_, tempo = (header.index(col) for col in ("team", "adjoe", "adjde", "adjt"))
+    except ValueError:
+        raise ValueError("Torvik team_results CSV is missing an expected column; header: %s" % header) from None
+    ratings = {}
+    for row in rows:
+        if len(row) <= max(team, off, def_, tempo):
+            continue
+        o, d = float(row[off]), float(row[def_])
+        ratings[names.to_kenpom(row[team])] = TeamRating(net=o - d, off=o, def_=d, tempo=float(row[tempo]))
+    return ratings
+
+
+def ratings(season: int) -> dict[str, TeamRating]:
+    return parse_ratings(csv.reader(cache.read_lines(ratings_path(season))))
+
+
 def team_names(season: int) -> list[str]:
     """Teams in Torvik's season results table, in KenPom naming (used by the name self test)."""
-    from .. import web
-    text = web.get_text(config.TORVIK_TEAMS_URL.format(season=season))
-    rows = csv.reader(text.splitlines())
-    return [names.to_kenpom(row[1]) for row in rows if len(row) > 1 and row[1] != "team"]
+    return list(ratings(season))
