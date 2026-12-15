@@ -133,19 +133,19 @@ def print_matchup(result: MatchupResult) -> None:
     for typed, team in zip(result.typed, (result.away, result.home)):
         if typed and typed != team and (team in result.ratings or team in result.torvik_ratings):
             print("Using \"%s\" for \"%s\"" % (team, typed))
-    _print_team_detail(result.away, result.home, result.ratings, result.hca, result.neutral)
     for team in (result.away, result.home):
         if team in result.torvik_ratings:
             print("%s Torvik adjEM: %.1f" % (team, result.torvik_ratings[team].net))
+    _print_team_detail(result.away, result.home, result.ratings, result.hca, result.neutral)
     if result.spread is None and result.torvik_spread is None:
         missing = [t for t in (result.away, result.home) if t not in result.ratings and t not in result.torvik_ratings]
         print(MISSING_TEAM_MSG + (" (not found: %s)" % ", ".join(missing) if missing else ""))
         return
     if result.season != config.CURRENT_SEASON:
         print("Season: %d-%d" % (result.season - 1, result.season))
-    print("%s %s %s, KenPom: %s, Torvik: %s"
+    print("%s %s %s, Torvik: %s, KenPom: %s"
           % (result.away, "vs." if result.neutral else "at", result.home,
-             _home_spread_text(result, result.spread), _home_spread_text(result, result.torvik_spread)))
+             _home_spread_text(result, result.torvik_spread), _home_spread_text(result, result.spread)))
 
 
 def _home_spread_text(result: MatchupResult, spread) -> str:
