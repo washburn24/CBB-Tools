@@ -91,7 +91,7 @@ def _print_team_detail(away, home, ratings, hca, neutral) -> None:
         if team in ratings:
             print("%s KenPom adjNet: %s" % (team, ratings[team].net))
     if away in ratings and home in ratings:
-        print("KenPom home court advantage:", "N/A" if neutral else hca.get(home, config.DEFAULT_HCA))
+        print("KenPom home court advantage:", "N/A" if neutral else "%.1f" % hca.get(home, config.DEFAULT_HCA))
 
 
 # ---------------------------------------------------------------- Backtest
