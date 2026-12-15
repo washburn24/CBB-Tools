@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atstools"
+version = "2.0.0"
+description = "College basketball analytics: KenPom and Torvik models compared with each other and with Vegas"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "curl_cffi>=0.7",
+    "kenpompy>=0.4",
+    "lxml>=5",
+    "termcolor>=2.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+atscbb = "atstools.cli:main"
+atscbb-gui = "atstools.gui:main"
+
+[tool.setuptools]
+packages = ["atstools", "atstools.sources"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
