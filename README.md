@@ -1,9 +1,10 @@
 # CBB-Tools
-Sports analytics tools for fun analysis, and maybe betting insights if we're lucky.
+College basketball analytics tools for fun analysis, and maybe betting insights if we're lucky.
 
-They compare Ken Pomeroy's and Bart Torvik's college basketball power ratings with each other and with
+This tool compares Ken Pomeroy's and Bart Torvik's college basketball power ratings with each other and with
 the Las Vegas point spread, for today's games or historically. Data is downloaded at most once per cache
-period and stored under `local/`, so heavy iteration doesn't hammer the source sites. Historical Vegas spread data does fetch from the internet on every run. Be a good internet citizen for all use cases.
+period and stored under `local/`, so heavy iteration doesn't hammer the source sites. Historical Vegas spread
+data does fetch from the internet on every run. Be a good internet citizen for all use cases.
 
 ## Setup
 ```bash
@@ -15,7 +16,8 @@ This installs two commands, `atscbb` (command line) and `atscbb-gui`. `python at
 
 **KenPom credentials** (optional, for live home court advantage): A subscription is required for authentication.  Set `KENPOM_EMAIL` and
 `KENPOM_PASSWORD`, or create `secure/creds.txt` with the email on line 1 and the password on line 2
-(`chmod 600 secure/creds.txt`). Without them, the last stored home court data is used, this is fine mostly without a subscription as it changes more slowly than GitHub typically updates.
+(`chmod 600 secure/creds.txt`). Without them, the last stored home court data is used, this is fine mostly without a
+ subscription as it changes more slowly than GitHub typically updates.
 
 ## Usage
 | Command | What it does |
@@ -48,21 +50,25 @@ date; set `ATS_SEASON` to pin it. `NO_COLOR=1` turns off colored output in termi
 **Models.** KenPom's and Torvik's spread is `(home net − away net) × (home tempo + away tempo) / 200`, plus the home
 team's home court advantage (team-specific from KenPom; 3.3 for teams no longer in D1, +/- ~1.1% for Torvik). Backtests use
 each season's current (or final) ratings, not ratings as of game day, and KenPom's home court numbers
-have no history, so past seasons use the oldest stored copy. Error grows the further back you go.  Torvik spread is only calculated for specific, arbitrary game queries. For modes that use games on the actual schedule his spread number is that (and slightly more accurate).
+have no history, so past seasons use the oldest stored copy. Error grows the further back you go.  Torvik spread is only
+ calculated for specific, arbitrary game queries. For modes that use games on the actual schedule his spread number is that
+ (and slightly more accurate).
 
 **Vegas history** comes from teamrankings.com and is chronologically correct. TeamRankings supports
-single seasons or "since season X" through today, so a range always runs to the current season. These functions technically work with other sports, but is most tested with college basketball within these tools.
+single seasons or "since season X" through today, so a range always runs to the current season. These functions
+ technically work with other sports, but is most tested with college basketball within these tools.
 
-**Team names.** KenPom is the common naming, and the source of truth for what a school is called when matching different datasets. Torvik and old KenPom names are translated with an exact
-lookup table; Vegas names, which vary day to day, use ordered partial matches. A scan reports any Vegas
-team it couldn't match, and `--selftest` finds renamed teams in older seasons.
+**Team names.** KenPom is the common naming, and the source of truth for what a school is called when matching different
+ datasets. Torvik and old KenPom names are translated with an exact lookup table; Vegas names, which vary day to day, use
+ ordered partial matches. A scan reports any Vegas team it couldn't match, and `--selftest` finds renamed teams in older seasons.
 
 ## Tests
 ```bash
 .venv/bin/python -m pytest
 ```
 `tests/test_regression.py` checks backtest totals on the stored 2008-2026 data against numbers recorded
-from the original code before the refactor. This can be used to verify algorithm changes. Recorded numbers would need to change with Torvik or KenPom model changes.
+from the original code before the refactor. This can be used to verify algorithm changes. Recorded numbers would need to
+ change with Torvik or KenPom model changes.
 
 ## Sources
 - https://barttorvik.com: game lists, e.g. https://barttorvik.com/2026_super_sked.csv
