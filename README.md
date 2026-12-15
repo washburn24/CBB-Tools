@@ -1,4 +1,4 @@
-# CBBTools
+# CBB-Tools
 Sports analytics tools for fun analysis, and maybe betting insights if we're lucky.
 
 They compare Ken Pomeroy's and Bart Torvik's college basketball power ratings with each other and with
