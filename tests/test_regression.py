@@ -22,7 +22,8 @@ def _record(correct, wins, pushes):
 
 @pytest.mark.parametrize("seasons,lo,hi,expected", [
     (range(2010, 2013), 3, 7.5, (5211, 13, (3828, 2828, 26), (3825, 2869, 17))),
-    (range(2008, 2027), 0, 90, (103125, 5353, (78680, 54166, 419), (79157, 55629, 410))),
+    # KenPom numbers re-recorded when DEFAULT_HCA went from 2.9 to 3.3 (was 5353 and (79157, 55629, 410))
+    (range(2008, 2027), 0, 90, (103125, 5338, (78680, 54166, 419), (79148, 55618, 410))),
 ])
 def test_backtest_matches_original(seasons, lo, hi, expected):
     if not _has_data(seasons):

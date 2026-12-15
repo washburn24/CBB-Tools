@@ -26,7 +26,9 @@ FIRST_KENPOM_SEASON = 2002
 # Torvik home court: home team efficiencies x(1 + this), road team x(1 - this). 1.1% best fits Torvik's
 # published lines (1.4% overstated the home team by about 0.8 points).
 TORVIK_HCA = 0.011
-DEFAULT_HCA = 2.9   # Generic home court advantage for teams no longer in D1, keeps backtests from breaking
+# Generic KenPom home court for teams missing from the per-team table (former D1 teams), keeps backtests from
+# breaking. 3.3 is the best flat fit to actual home margins over 2022-2026.
+DEFAULT_HCA = 3.3
 MIN_SPREAD = 0.0
 MAX_SPREAD = 90.0   # Spreads outside this range are treated as bad data
 
