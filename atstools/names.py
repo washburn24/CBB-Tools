@@ -104,6 +104,9 @@ VEGAS_FRAGMENTS = (
     (("Green Bay",), "Green Bay"),
     (("Commonwealth",), "VCU"),
     (("Boston U",), "Boston University"),
+    (("UMKC",), "Kansas City"),
+    (("Bakersfield",), "Cal St. Bakersfield"),
+    (("SE Louisiana",), "Southeastern Louisiana"),
 )
 
 
