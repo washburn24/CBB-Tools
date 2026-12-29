@@ -66,7 +66,7 @@ def print_scan(report: ScanReport, verbose: bool = True) -> None:
             print(MISSING_TEAM_MSG + "\n")
             continue
         line = "Torvik: %s, KenPom: %.1f" % (game.torvik_line, result.kenpom)
-        if report.show_vegas:
+        if result.vegas is not None:
             vegas = result.vegas if isinstance(result.vegas, str) else "%.1f" % result.vegas
             line += ", BetOnline %s" % vegas
         print(line)
@@ -82,6 +82,8 @@ def print_scan(report: ScanReport, verbose: bool = True) -> None:
     if home_found != len(report.results) or away_found != len(report.results):
         warn("Team labeling mismatch: %d home and %d road teams of %d games found in KenPom. "
              "Run the team name self test." % (home_found, away_found, len(report.results)))
+    if report.vegas_error:
+        warn("Today's Vegas line is unavailable: %s" % report.vegas_error)
     if report.unmatched_vegas:
         print("Vegas teams with no KenPom match (add to names.py): %s" % ", ".join(report.unmatched_vegas))
 

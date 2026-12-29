@@ -52,7 +52,7 @@ VegasValue = Union[float, str]
 class ScanResult:
     game: Game
     kenpom: Optional[float]   # From the Torvik favorite's perspective; None if a team wasn't found
-    vegas: VegasValue
+    vegas: Optional[VegasValue]   # None if the game isn't today (Vegas lines only exist for today)
 
 
 @dataclass
@@ -64,6 +64,7 @@ class ScanReport:
     ratings: dict[str, TeamRating]
     hca: dict[str, float]
     unmatched_vegas: list[str] = field(default_factory=list)
+    vegas_error: str = ""            # Why today's line is missing from a team scan, if the download failed
 
 
 class Record:

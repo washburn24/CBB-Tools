@@ -17,7 +17,7 @@ This installs two commands, `atscbb` (command line) and `atscbb-gui`. `python at
 |---|---|
 | `atscbb` | Today's games: Torvik, KenPom and BetOnline spreads |
 | `atscbb 2/3/24` | Any date's games (Vegas lines only exist for today) |
-| `atscbb --team Kansas` | One team's games this season |
+| `atscbb --team Kansas` | One team's games this season (with the BetOnline spread if they play today) |
 | `atscbb 2026` | Backtest both models for a season, plus Vegas favorites' ATS record |
 | `atscbb 2008-2026 --min-spread 3 --max-spread 7` | Backtest a range within a spread window (`-v` lists every disagreement) |
 | `atscbb --game "Kansas St." Kansas [-n] [--year 2015]` | KenPom and Torvik spreads for one matchup (`-n` neutral site) |

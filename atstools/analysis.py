@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Callable, Optional
 
-from . import config, names
+from . import config, names, web
 from .models import (BacktestResult, Game, MatchupResult, ScanReport, ScanResult, VegasRecord,
                      kenpom_for_torvik_fav, kenpom_spread, season_for_date, spread_bounds,
                      torvik_spread, vegas_for_torvik_fav)
@@ -12,7 +12,7 @@ from .sources import hca, kenpom, teamrankings, torvik, vegas
 
 
 def scan_games(target: str = "today", today: Optional[date] = None) -> ScanReport:
-    """Torvik, KenPom (and Vegas, for today) for one day's games or one team's season.
+    """Torvik and KenPom for one day's games or one team's season, plus Vegas for any game played today.
 
     target: "today", a date like "2/3/24", or a team name (KenPom naming).
     """
@@ -27,12 +27,24 @@ def scan_games(target: str = "today", today: Optional[date] = None) -> ScanRepor
         season, on_date, team, label = season_for_date(target), target.strip(), None, target.strip()
 
     ratings, home_court = kenpom.ratings(season), hca.home_court(season)
-    lines = vegas.todays_lines() if is_today else []
-    results = [ScanResult(game, kenpom_for_torvik_fav(game, ratings, home_court), vegas_for_torvik_fav(game, lines))
-               for game in torvik.games(season, on_date=on_date, team=team)]
-    unmatched = sorted({name for line in lines for name in (line.away, line.home) if name not in ratings})
-    return ScanReport(label=label, by_team=by_team, show_vegas=is_today, results=results,
-                      ratings=ratings, hca=home_court, unmatched_vegas=unmatched)
+    games, today_text = torvik.games(season, on_date=on_date, team=team), torvik.torvik_date(today)
+    show_vegas = is_today or any(game.date == today_text for game in games)
+    lines, vegas_error = [], ""
+    if show_vegas:
+        try:
+            lines = vegas.todays_lines()
+        except web.FetchError as err:
+            if not by_team:
+                raise
+            show_vegas, vegas_error = False, str(err)  # The rest of the team's season is still worth showing
+    results = [ScanResult(game, kenpom_for_torvik_fav(game, ratings, home_court),
+                          vegas_for_torvik_fav(game, lines) if show_vegas and game.date == today_text else None)
+               for game in games]
+    # Only worth listing for a whole day's games; in a team scan they'd nearly all be other teams
+    unmatched = [] if by_team else sorted({name for line in lines for name in (line.away, line.home)
+                                           if name not in ratings})
+    return ScanReport(label=label, by_team=by_team, show_vegas=show_vegas, results=results,
+                      ratings=ratings, hca=home_court, unmatched_vegas=unmatched, vegas_error=vegas_error)
 
 
 def backtest(seasons: range, min_spread=None, max_spread=None,
